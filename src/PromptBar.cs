@@ -552,7 +552,10 @@ class PromptBar:Form {
         menu.Items.Add(ruleUI[1]+"…",null,(s,e)=>EditRules());
         contextTrayItem=menu.Items.Add("",null,(s,e)=>ToggleContext());
         limitsTray=menu.Items.Add("",null,(s,e)=>EditLimits());ContextLabel();
-        engineMenu=undoMenu.Items.Add("",null,(s,e)=>EditEngine());engineTray=menu.Items.Add("",null,(s,e)=>EditEngine());EngineLabel();
+        engineMenu=undoMenu.Items.Add("",null,(s,e)=>EditEngine());engineTray=menu.Items.Add("",null,(s,e)=>EditEngine());
+        supportMenu=undoMenu.Items.Add("",null,(s,e)=>SupportAuthor());
+        supportTray=menu.Items.Add("",null,(s,e)=>SupportAuthor());
+        EngineLabel();
         tray.ContextMenuStrip=menu;StyleMenu(menu);StyleMenu(undoMenu);
         Application.ApplicationExit+=(s,e)=>{Bind(false);hint.Dispose();Shutdown();tray.Dispose();if(mark!=null)mark.Dispose();};
         configPath=Path.Combine(Path.GetDirectoryName(keymap),"config.toml");CheckTheme(true);CheckLocale(true);
@@ -1411,8 +1414,51 @@ class PromptBar:Form {
         new[]{"ru","Модель оптимизации","Локальная","Свой API","Обзор","Расходует лимит Codex.","Локальная обработка. Выгрузка через 5 минут. Отправка через Codex.","Черновик и контекст передаются провайдеру. Ключ шифруется Windows.","Файл модели","Модель","Только CPU","Авто GPU","Выберите модель.","Результат совпадает с черновиком."}
     };
     string[] EngineText(){return engineWords.First(r=>r[0]==ruleUI[0]);}
+    ToolStripItem supportMenu,supportTray;
+    static readonly string[][] supportWords={
+        new[]{"zh-CN","支持作者","喜欢 PromptBar？欢迎在 GitHub 上点亮 Star，或在 Bilibili 关注作者。","关闭","无法打开浏览器"},
+        new[]{"zh-TW","支持作者","喜歡 PromptBar？歡迎在 GitHub 上給星，或在 Bilibili 追蹤作者。","關閉","無法開啟瀏覽器"},
+        new[]{"en","Support the author","Star PromptBar on GitHub or follow the author on Bilibili.","Close","Could not open the browser"},
+        new[]{"ja","作者を応援","GitHub でスターを付けるか、Bilibili で作者をフォローできます。","閉じる","ブラウザーを開けません"},
+        new[]{"ko","개발자 응원","GitHub에서 별을 누르거나 Bilibili에서 개발자를 팔로우해 주세요.","닫기","브라우저를 열 수 없습니다"},
+        new[]{"fr","Soutenir l’auteur","Ajoutez une étoile sur GitHub ou suivez l’auteur sur Bilibili.","Fermer","Impossible d’ouvrir le navigateur"},
+        new[]{"de","Autor unterstützen","Gib PromptBar einen Stern auf GitHub oder folge dem Autor auf Bilibili.","Schließen","Browser konnte nicht geöffnet werden"},
+        new[]{"es","Apoyar al autor","Dale una estrella a PromptBar en GitHub o sigue al autor en Bilibili.","Cerrar","No se pudo abrir el navegador"},
+        new[]{"pt","Apoiar o autor","Dê uma estrela ao PromptBar no GitHub ou siga o autor no Bilibili.","Fechar","Não foi possível abrir o navegador"},
+        new[]{"ru","Поддержать автора","Поставьте звезду на GitHub или подпишитесь на автора в Bilibili.","Закрыть","Не удалось открыть браузер"}
+    };
+    string[] SupportText(){return supportWords.First(r=>r[0]==ruleUI[0]);}
+    void SupportAuthor(){
+        if(busy||configuring)return;
+        configuring=true;Hide();Bind(false);
+        try{
+            var t=SupportText();
+            using(var f=new Sheet{Text="PromptBar · "+t[1],ClientSize=new Size(696,354),Font=Font,ruleCancel=t[3]}){
+                f.Caption(t[1],new Rectangle(30,20,580,40),"title");
+                f.ActionButton("",0,0,"close");
+                f.Caption(t[2],new Rectangle(30,60,636,52),"muted");
+                Action<string,string,int> add=(name,url,y)=>{
+                    var link=f.Caption(url,new Rectangle(30,y,478,44),"normal");
+                    var open=f.ActionButton(name+"  ↗",522,144,"secondary");
+                    open.Top=y;open.AccessibleName=name+" "+url;
+                    link.Cursor=Cursors.Hand;
+                    link.Click+=(s,e)=>open.PerformClick();
+                    open.Click+=(s,e)=>{
+                        try{Process.Start(new ProcessStartInfo(url){UseShellExecute=true});f.Close();}
+                        catch(System.ComponentModel.Win32Exception){Note(t[4]);}
+                    };
+                };
+                add("GitHub","https://github.com/villager-dusk/PromptBar",128);
+                add("Bilibili","https://space.bilibili.com/1015730693",192);
+                var close=f.ActionButton(t[3],522,144,"primary");
+                close.DialogResult=DialogResult.Cancel;f.CancelButton=close;
+                f.ShowDialog();
+            }
+        }finally{configuring=false;}
+    }
     void EngineLabel(){
         if(engineMenu==null)return;
+        supportMenu.Text=supportTray.Text=SupportText()[1]+"…";
         var t=EngineText();
         engineMenu.Text=engineTray.Text=t[1]+"  ·  "+(engine.mode==0?"Codex":engine.mode==1?t[2]:engine.mode==2?"API":"?")+"…";
     }
