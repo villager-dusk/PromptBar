@@ -1,33 +1,33 @@
-# Codex PromptBar｜提示词优化工具
+# Codex PromptBar | Prompt Optimizer for Windows
 
-**简体中文** · [English](README.en.md)
+**English** · [简体中文](README.zh-CN.md)
 
-Codex PromptBar 为 Windows 版 Codex 的输入框添加两个按钮。写好草稿后，你可以先检查优化结果，也可以一键优化并发送。
+Codex PromptBar adds two buttons to the message box in the Codex desktop app for Windows. Use **Sparkle** to review a rewritten prompt before sending it, or **Paper Plane** to rewrite and send it in one click.
 
-![Codex 输入框底栏，左侧为星光，右侧为纸飞机](docs/preview.png)
+![Codex message box with Sparkle on the left and Paper Plane on the right](docs/preview.png)
 
-| 按钮 | 点击后的操作 | 默认快捷键 |
+| Button | What happens when you click | Default shortcut |
 | --- | --- | --- |
-| 左侧「星光」 | **仅优化提示词，不发送。** 优化后的内容留在输入框中，供你检查或继续编辑。 | Ctrl + Shift + J |
-| 右侧「纸飞机」 | **先优化提示词，再发送优化后的内容。** 无需再次点击发送。 | Ctrl + Shift + Y |
+| Sparkle (left) | **Rewrites your prompt without sending it.** The revised text stays in the message box for you to review or edit. | Ctrl + Shift + J |
+| Paper Plane (right) | **Rewrites your prompt first, then sends the revised text** to the current chat. No second click is needed. | Ctrl + Shift + Y |
 
-如果草稿在优化期间发生变化，或助手无法确认当前对话中唯一可用的发送按钮，「纸飞机」会停止发送，也不会将消息加入队列。
+If the draft changes during the rewrite or PromptBar cannot identify a single available Send button in the current chat, Paper Plane stops without sending or queuing the message.
 
-## 更多操作
+## More actions
 
-右键点击任一图标，可以恢复原稿、取消优化、清空缓存、设置优化指令和快捷键，或切换「参考当前对话」。悬停可查看按钮名称和快捷键。优化期间的动画表示正在处理，不代表完成百分比。
+Hover over either button to see its name and shortcut. Right-click either button to restore the original draft, cancel a rewrite, clear the cache, edit rewrite instructions, configure shortcuts, or toggle **Use current chat**. The animated bar indicates that a rewrite is in progress. It does not show a percentage.
 
-![悬浮提示](docs/hover.png) ![改写中](docs/progress.png)
+![Shortcut tooltip](docs/en/hover.png) ![Rewrite in progress](docs/progress.png)
 
-**合并发送**会将一行简短指令与原稿一起发给主对话，省去单独的改写请求。聊天记录会显示这行指令，主对话仍然消耗额度。此模式不使用自定义 baseInstructions。
+**Send in one pass** is a separate menu action. It sends your original draft and a short instruction together to the main chat, skipping the separate rewrite request. The instruction appears in the chat history. The main chat still uses your account quota. This mode ignores custom `baseInstructions`.
 
-## 构建和启动
+## Build and run
 
-助手通过 Windows UI Automation 定位输入框，使用已登录的 Codex CLI 优化草稿，无需修改 Codex 安装文件。
+PromptBar uses Windows UI Automation to locate the message box and your signed-in Codex CLI to rewrite drafts. It leaves the Codex installation unchanged.
 
-本机验证环境为 Windows 11 x64、.NET Framework 4.8.1、Codex 桌面版 26.1209.2770.0 和 Codex CLI 0.177.1。需安装 Windows 桌面版并登录 Codex。助手在 %LOCALAPPDATA%\OpenAI\Codex\bin 中查找 codex.exe。
+The tested setup used Windows 11 x64, .NET Framework 4.8.1, Codex desktop 26.1209.2770.0, and Codex CLI 0.177.1. Install Codex for Windows and sign in. PromptBar looks for `codex.exe` under `%LOCALAPPDATA%\OpenAI\Codex\bin`.
 
-在仓库根目录打开 PowerShell，先检查登录状态，再构建并启动。
+If PromptBar is already running, quit it from the system tray first. Open PowerShell in the repository root and run the following commands.
 
 ~~~powershell
 codex login status
@@ -35,28 +35,30 @@ codex login status
 .\bin\PromptBar.exe
 ~~~
 
-若已有实例，请先通过托盘菜单退出。运行后打开 Codex 对话，在输入框底栏找星光和纸飞机。需要退出时使用托盘右键菜单。构建不需要 NuGet 或独立的 .NET SDK。
+Open a chat in Codex and look for the two buttons at the bottom of the message box. To quit, right-click the PromptBar icon in the system tray. The build requires neither NuGet nor a separate .NET SDK.
 
-## 上下文和隐私
+## Context and privacy
 
-- “参考当前对话”默认开启。点击独立改写时，助手从当前输入框所属对话中提取最近可识别的正文，最多 4 条、合计 640 个字符。未识别到内容时只改写原稿。
-- 草稿与所选上下文会通过 Codex CLI 交给云端模型，可能消耗账号额度。工具输出、附件及疑似敏感文本的过滤依赖界面结构和规则，不能保证排除所有秘密。敏感对话可先关闭上下文，切勿在草稿中输入凭据。
-- 长代码围栏可被替换为占位符，改写后再还原。模型看不到被替换的块。近期改写缓存在进程内，最多 64 条，闲置 60 分钟后清除。可以右键清空缓存。
-- 助手通过标准输入输出连接本机 Codex 子进程。常驻模式不可用时，可能回退到临时目录中的 codex exec。退出助手时会停止其启动的工作进程。
-- 快捷键、上下文开关和分语言指令保存在 %LOCALAPPDATA%\PromptBar。自定义指令是本机明文文件，请勿写入密钥。助手读取 Codex 配置来同步主题、语言和已知快捷键。
+- **Use current chat** is on by default. For a separate rewrite, PromptBar reads up to four recent messages it can identify in the current chat, with a combined limit of 640 characters. If it finds no usable context, it rewrites the draft alone.
+- PromptBar sends the draft and selected context to a cloud model through Codex CLI. This may use your account quota. Filters for tool output, attachments, and sensitive text depend on the app layout and may miss secrets. Turn off context for sensitive chats and keep credentials out of drafts.
+- PromptBar can replace long fenced code blocks with placeholders and restore them after rewriting. The rewrite model cannot see those blocks. An in-memory cache holds up to 64 recent rewrites. Entries expire after 60 minutes of inactivity. You can clear the cache from the right-click menu.
+- PromptBar communicates with a local Codex child process over standard input and output. If the persistent process is unavailable, it may run `codex exec` in a temporary directory. Quitting PromptBar stops the worker it started.
+- Shortcuts, the context preference, and language-specific rewrite instructions are stored in `%LOCALAPPDATA%\PromptBar`. Custom instructions are saved as plain text, so keep secrets out of them. PromptBar reads Codex settings to follow the theme and language and check for known shortcut conflicts.
 
-## 设置预览
+## Settings preview
 
-| 浅色 | 深色 |
+| Light | Dark |
 | --- | --- |
-| ![菜单](docs/menu.png) | ![深色菜单](docs/menu-dark.png) |
-| ![优化指令](docs/baseInstructions.png) | ![深色优化指令](docs/baseInstructions-dark.png) |
-| ![快捷键](docs/shortcuts.png) | ![深色快捷键](docs/shortcuts-dark.png) |
+| ![Menu](docs/en/menu.png) | ![Dark menu](docs/en/menu-dark.png) |
+| ![Rewrite instructions](docs/en/baseInstructions.png) | ![Dark rewrite instructions](docs/en/baseInstructions-dark.png) |
+| ![Keyboard shortcuts](docs/en/shortcuts.png) | ![Dark keyboard shortcuts](docs/en/shortcuts-dark.png) |
 
-## 兼容性
+## Compatibility
 
-这是独立的 Windows 悬浮窗口。快捷键在助手菜单中配置。Codex 升级可能影响输入框定位、消息识别、主题同步及快捷键冲突检测。已验证本机构建、草稿回填和模拟上下文改写。自动发送没有通过向真实对话发消息做端到端验证。
+PromptBar runs as a standalone Windows overlay. Configure its shortcuts in the PromptBar menu. Codex updates may affect message box detection, context extraction, theme synchronization, and shortcut conflict detection.
 
-## 许可证
+Local checks covered building the app, placing rewritten text in the message box, and rewriting with simulated chat context. Automatic sending has not been tested end to end in a live chat.
 
-本项目采用 [MIT 许可证](LICENSE)，版权归 villager-dusk 所有。
+## License
+
+[MIT License](LICENSE) · Copyright © 2026 villager-dusk
