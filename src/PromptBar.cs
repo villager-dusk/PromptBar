@@ -12,8 +12,8 @@ using A=System.Windows.Automation.AutomationElement;
 
 [assembly: System.Reflection.AssemblyTitle("Codex PromptBar")]
 [assembly: System.Reflection.AssemblyProduct("Codex PromptBar")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.1.0")]
 
 class PromptBar:Form {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -436,18 +436,21 @@ class PromptBar:Form {
     readonly Bubble hint=new Bubble();
     readonly Timer hoverTimer=new Timer{Interval=260},animation=new Timer{Interval=32};
     Button hovered;
+    readonly Stopwatch progressClock=new Stopwatch();
     bool submitting;
     void Tooltip(){
         hoverTimer.Stop();
         if(hovered==null||!Visible||GetForegroundWindow()!=window){hint.Hide();return;}
         int i=hovered==edit?0:1;
         hint.Display(hovered,busy?(submitting?T(14):T(15)):hovered.AccessibleName,
-            busy?T(16):bound[i]||keys[i]==Keys.None?LabelFor(keys[i]):T(17));
+            busy?(engine.mode==1?EngineText()[2]:T(16)):bound[i]||keys[i]==Keys.None?LabelFor(keys[i]):T(17));
     }
     void Progress(bool active){
-        busy=active;animation.Enabled=active;
-        edit.Invalidate();send.Invalidate();
-        if(hint.Visible)Tooltip();
+        busy=active;
+        if(active)progressClock.Restart();
+        animation.Enabled=active||progressClock.ElapsedMilliseconds<550;
+        edit.Refresh();send.Refresh();
+        if(hint.Visible||active)Tooltip();
     }
     class Segment:Button {
         bool hover,down;
@@ -462,7 +465,7 @@ class PromptBar:Form {
             g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             bool right=Left>0;
             var owner=(PromptBar)Parent;
-            bool pending=owner.busy;
+            bool pending=owner.animation.Enabled;
             var ink=pending?(owner.submitting==right?skin.accent:skin.muted):ForeColor;
             if(hover||down){
                 using(var brush=new SolidBrush(Color.FromArgb(down?38:20,skin.ink)))
@@ -536,7 +539,10 @@ class PromptBar:Form {
         VisibleChanged+=(s,e)=>{if(Visible)LoadKeys();Bind(Visible);if(!Visible){hint.Hide();hoverTimer.Stop();hovered=null;}};
         LocationChanged+=(s,e)=>{if(hint.Visible)Tooltip();};
         hoverTimer.Tick+=(s,e)=>Tooltip();
-        animation.Tick+=(s,e)=>{edit.Invalidate();send.Invalidate();};
+        animation.Tick+=(s,e)=>{
+            if(!busy&&progressClock.ElapsedMilliseconds>=550)animation.Stop();
+            edit.Invalidate();send.Invalidate();
+        };
         tray.Text=Text;UpdateMark();tray.Visible=true;
         var menu=new ContextMenuStrip();
         menu.Items.Add(T(23),null,(s,e)=>Settings());
@@ -1208,10 +1214,10 @@ class PromptBar:Form {
         var key=CacheKey(compact.text);
         string number;
         var pattern=QuantityKey(compact.text,out number);
-        if(instructions!=ruleUI[4])pattern=null;
+        if(engine.mode==1||instructions!=ruleUI[4])pattern=null;
         lock(recent){
             Purge();
-            var hit=recent.Find(e=>e.scope==scope&&e.packed==compact.Packed&&(e.answer==compact.text||e.key==key));
+            var hit=recent.Find(e=>e.scope==scope&&e.packed==compact.Packed&&(e.key==key||(engine.mode!=1&&e.answer==compact.text)));
             if(hit!=null){hit.age.Restart();recent.Remove(hit);recent.Insert(0,hit);return compact.Restore(hit.answer);}
             if(pattern!=null){
                 var similar=recent.Find(e=>e.scope==scope&&e.templateKey==pattern&&e.template!=null);
@@ -1233,7 +1239,7 @@ class PromptBar:Form {
         if(history.Length>0&&(response.Contains("\"history\"")&&response.Contains("\"draft\"")||
             response.Contains(history)&&!compact.text.Contains(history)))throw new Exception(T(35));
         var answer=compact.Restore(response);
-        if(!changed&&!closing){
+        if(!changed&&!closing&&(engine.mode!=1||answer!=draft)){
             lock(recent){
                 recent.Insert(0,new Entry{scope=scope,key=key,answer=response,packed=compact.Packed,templateKey=pattern,template=pattern==null?null:TemplateAnswer(compact.text,response)});
                 if(recent.Count>64)recent.RemoveAt(64);
@@ -1392,16 +1398,16 @@ class PromptBar:Form {
     }
     ToolStripItem engineMenu,engineTray;
     static readonly string[][] engineWords={
-        new[]{"zh-CN","优化引擎","本地模型","自定义 API","选择","沿用当前 Codex 登录。独立改写会消耗账号额度。","仅在本机改写，空闲 5 分钟后释放模型。点击发送仍会提交到 Codex。","草稿与启用的上下文将发送给下方服务。密钥由 Windows 加密保存。","模型文件","模型名称","仅 CPU","自动使用 GPU","打开模型设置并选择有效的引擎。"},
-        new[]{"zh-TW","最佳化引擎","本機模型","自訂 API","選擇","使用 Codex 登入，會消耗帳號額度。","在本機改寫，閒置 5 分鐘後釋放模型。傳送仍使用 Codex。","草稿與啟用的上下文會傳至此服務。金鑰由 Windows 加密。","模型檔案","模型名稱","僅 CPU","自動使用 GPU","請選擇有效的引擎。"},
-        new[]{"en","Rewrite engine","Local model","Custom API","Browse","Uses your Codex sign-in and account quota.","Local rewrites. Unloads after 5 idle minutes. Sending still uses Codex.","Drafts and enabled context go to this provider. Windows encrypts the saved key.","Model file","Model ID","CPU only","Auto GPU","Select a valid engine."},
-        new[]{"ja","最適化エンジン","ローカル","カスタム API","参照","Codex アカウントの利用枠を使います。","ローカルで処理し、5 分後に解放します。送信は Codex 経由です。","下書きと有効な履歴を送信します。キーは Windows で暗号化します。","モデルファイル","モデル名","CPU のみ","自動 GPU","エンジンを選択してください。"},
-        new[]{"ko","최적화 엔진","로컬 모델","사용자 API","찾기","Codex 계정 사용량을 소모합니다.","로컬에서 처리하고 5분 후 해제합니다. 전송은 Codex를 사용합니다.","초안과 선택한 기록을 전송합니다. 키는 Windows로 암호화합니다.","모델 파일","모델 이름","CPU 전용","자동 GPU","엔진을 선택하세요."},
-        new[]{"fr","Moteur de réécriture","Modèle local","API personnalisée","Parcourir","Utilise votre compte et votre quota Codex.","Local. Déchargé après 5 min. Envoi via Codex.","Brouillon et contexte actif transmis au fournisseur. Clé chiffrée par Windows.","Fichier modèle","Modèle","CPU seul","GPU auto","Choisissez un moteur."},
-        new[]{"de","Optimierungsmodell","Lokal","Eigene API","Suchen","Verwendet Ihr Codex-Kontingent.","Lokal. Nach 5 Min. entladen. Senden über Codex.","Entwurf und aktiver Kontext gehen an den Anbieter. Windows verschlüsselt den Schlüssel.","Modelldatei","Modell-ID","Nur CPU","GPU automatisch","Modell auswählen."},
-        new[]{"es","Motor de optimización","Modelo local","API propia","Buscar","Usa tu cuenta y cuota de Codex.","Local. Se libera tras 5 min. Envío mediante Codex.","Se envían borrador y contexto activo al proveedor. Windows cifra la clave.","Archivo","Modelo","Solo CPU","GPU automática","Elige un motor."},
-        new[]{"pt","Motor de otimização","Modelo local","API própria","Procurar","Usa sua conta e cota do Codex.","Local. Libera após 5 min. Envio via Codex.","Rascunho e contexto ativo vão para o provedor. O Windows criptografa a chave.","Arquivo","Modelo","Só CPU","GPU automática","Escolha um motor."},
-        new[]{"ru","Модель оптимизации","Локальная","Свой API","Обзор","Расходует лимит Codex.","Локальная обработка. Выгрузка через 5 минут. Отправка через Codex.","Черновик и контекст передаются провайдеру. Ключ шифруется Windows.","Файл модели","Модель","Только CPU","Авто GPU","Выберите модель."}
+        new[]{"zh-CN","优化引擎","本地模型","自定义 API","选择","沿用当前 Codex 登录。独立改写会消耗账号额度。","仅在本机改写，空闲 5 分钟后释放模型。点击发送仍会提交到 Codex。","草稿与启用的上下文将发送给下方服务。密钥由 Windows 加密保存。","模型文件","模型名称","仅 CPU","自动使用 GPU","打开模型设置并选择有效的引擎。","优化结果与原文相同，已保留草稿。"},
+        new[]{"zh-TW","最佳化引擎","本機模型","自訂 API","選擇","使用 Codex 登入，會消耗帳號額度。","在本機改寫，閒置 5 分鐘後釋放模型。傳送仍使用 Codex。","草稿與啟用的上下文會傳至此服務。金鑰由 Windows 加密。","模型檔案","模型名稱","僅 CPU","自動使用 GPU","請選擇有效的引擎。","最佳化結果與原文相同，已保留草稿。"},
+        new[]{"en","Rewrite engine","Local model","Custom API","Browse","Uses your Codex sign-in and account quota.","Local rewrites. Unloads after 5 idle minutes. Sending still uses Codex.","Drafts and enabled context go to this provider. Windows encrypts the saved key.","Model file","Model ID","CPU only","Auto GPU","Select a valid engine.","The result matches your draft. No changes made."},
+        new[]{"ja","最適化エンジン","ローカル","カスタム API","参照","Codex アカウントの利用枠を使います。","ローカルで処理し、5 分後に解放します。送信は Codex 経由です。","下書きと有効な履歴を送信します。キーは Windows で暗号化します。","モデルファイル","モデル名","CPU のみ","自動 GPU","エンジンを選択してください。","結果が原文と同じため、変更はありません。"},
+        new[]{"ko","최적화 엔진","로컬 모델","사용자 API","찾기","Codex 계정 사용량을 소모합니다.","로컬에서 처리하고 5분 후 해제합니다. 전송은 Codex를 사용합니다.","초안과 선택한 기록을 전송합니다. 키는 Windows로 암호화합니다.","모델 파일","모델 이름","CPU 전용","자동 GPU","엔진을 선택하세요.","결과가 원문과 같아 초안을 유지했습니다."},
+        new[]{"fr","Moteur de réécriture","Modèle local","API personnalisée","Parcourir","Utilise votre compte et votre quota Codex.","Local. Déchargé après 5 min. Envoi via Codex.","Brouillon et contexte actif transmis au fournisseur. Clé chiffrée par Windows.","Fichier modèle","Modèle","CPU seul","GPU auto","Choisissez un moteur.","Le résultat est identique au brouillon."},
+        new[]{"de","Optimierungsmodell","Lokal","Eigene API","Suchen","Verwendet Ihr Codex-Kontingent.","Lokal. Nach 5 Min. entladen. Senden über Codex.","Entwurf und aktiver Kontext gehen an den Anbieter. Windows verschlüsselt den Schlüssel.","Modelldatei","Modell-ID","Nur CPU","GPU automatisch","Modell auswählen.","Das Ergebnis entspricht dem Entwurf."},
+        new[]{"es","Motor de optimización","Modelo local","API propia","Buscar","Usa tu cuenta y cuota de Codex.","Local. Se libera tras 5 min. Envío mediante Codex.","Se envían borrador y contexto activo al proveedor. Windows cifra la clave.","Archivo","Modelo","Solo CPU","GPU automática","Elige un motor.","El resultado coincide con el borrador."},
+        new[]{"pt","Motor de otimização","Modelo local","API própria","Procurar","Usa sua conta e cota do Codex.","Local. Libera após 5 min. Envio via Codex.","Rascunho e contexto ativo vão para o provedor. O Windows criptografa a chave.","Arquivo","Modelo","Só CPU","GPU automática","Escolha um motor.","O resultado é igual ao rascunho."},
+        new[]{"ru","Модель оптимизации","Локальная","Свой API","Обзор","Расходует лимит Codex.","Локальная обработка. Выгрузка через 5 минут. Отправка через Codex.","Черновик и контекст передаются провайдеру. Ключ шифруется Windows.","Файл модели","Модель","Только CPU","Авто GPU","Выберите модель.","Результат совпадает с черновиком."}
     };
     string[] EngineText(){return engineWords.First(r=>r[0]==ruleUI[0]);}
     void EngineLabel(){
@@ -1650,12 +1656,11 @@ class PromptBar:Form {
     async void Run(bool submit,bool merge=false){
         if(busy)return;
         try{
-            changed=false;
-            if(!Same(target,VisibleEditor())||window!=GetForegroundWindow())return;
+            changed=false;submitting=submit;Progress(true);
+            if(!Same(target,VisibleEditor())||window!=GetForegroundWindow())throw new Exception(T(34));
             Plain(target);
             string draft=Read(target);
             if(string.IsNullOrWhiteSpace(draft)||draft.Length>24000)throw new Exception(T(33));
-            submitting=submit;Progress(true);
             activeChat=useContext&&!merge?CaptureContext(target):null;
             if(!Current(draft))throw new Exception(T(34));
             var result=merge?MergeDraft(draft):await Task.Run(()=>Rewrite(draft,activeChat));
@@ -1670,7 +1675,10 @@ class PromptBar:Form {
             }
             }
             if(!Current(result))throw new Exception(T(35));
-            if(!submit)return;
+            if(!submit){
+                if(draft==result)Note(EngineText()[13]);
+                return;
+            }
             var group=TreeWalker.ControlViewWalker.GetParent(target);
             var buttons=group.FindAll(TreeScope.Descendants,new PropertyCondition(A.ControlTypeProperty,ControlType.Button))
                 .Cast<A>().Where(b=>b.Current.IsEnabled&&!b.Current.IsOffscreen&&
