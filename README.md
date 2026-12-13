@@ -2,7 +2,11 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-[**Download for Windows**](https://github.com/villager-dusk/PromptBar/releases/latest/download/PromptBar-win-x64.zip) · [Release notes](https://github.com/villager-dusk/PromptBar/releases/latest) · [SHA-256](https://github.com/villager-dusk/PromptBar/releases/latest/download/SHA256SUMS.txt) · [MIT](LICENSE)
+![PromptBar for Codex](docs/banner.svg)
+
+[![Release](https://img.shields.io/github/v/release/villager-dusk/PromptBar?color=147565)](https://github.com/villager-dusk/PromptBar/releases/latest) [![Windows build](https://github.com/villager-dusk/PromptBar/actions/workflows/windows.yml/badge.svg)](https://github.com/villager-dusk/PromptBar/actions/workflows/windows.yml) [![Downloads](https://img.shields.io/github/downloads/villager-dusk/PromptBar/total)](https://github.com/villager-dusk/PromptBar/releases) [![MIT](https://img.shields.io/github/license/villager-dusk/PromptBar)](LICENSE)
+
+[**Download for Windows**](https://github.com/villager-dusk/PromptBar/releases/latest/download/PromptBar-win-x64.zip) · [Release notes](https://github.com/villager-dusk/PromptBar/releases/latest) · [SHA-256](https://github.com/villager-dusk/PromptBar/releases/latest/download/SHA256SUMS.txt) · [Changelog](CHANGELOG.md)
 
 Codex PromptBar adds two buttons to the message box in the Codex desktop app for Windows. Use **Sparkle** to review a rewritten prompt before sending it, or **Paper Plane** to rewrite and send it in one click.
 
@@ -22,6 +26,23 @@ If the draft changes during the rewrite or PromptBar cannot identify a single av
 3. Click the Codex message box, type a draft and try **Sparkle**. Right-click either icon to select an engine or turn off chat context before your first rewrite.
 
 To update, exit PromptBar from the system tray and replace the extracted files. Settings remain in `%LOCALAPPDATA%\PromptBar`. To uninstall, exit and delete the extracted folder. Delete the settings folder only if you also want to remove saved preferences and any runtimes installed there.
+
+## Example rewrite
+
+In a local Qwen3-8B Q4_K_M test, the preceding message identified the **Restore defaults** button. With context enabled, the model resolved the pronoun and kept the constraint. Translated from the [Chinese example](README.zh-CN.md). Results depend on the model and instructions.
+
+| Draft | Local output |
+| --- | --- |
+| Make it black. Don’t change the text. | Change the background of the Restore defaults button to black. Keep the text unchanged. |
+
+## When does history help?
+
+| Draft | What PromptBar does |
+| --- | --- |
+| Improve the GitHub repository. | No reference is detected. A previous marketing plan stays out of the rewrite request. |
+| Make it black. Keep the label unchanged. | With chat context enabled, a previous discussion of a Reset button can help the model identify what “it” means. |
+
+Reference detection uses language patterns and can miss a reference or include unnecessary history. Review names, numbers and constraints with Sparkle. Turn off **Use current chat** to exclude history entirely.
 
 ## More actions
 
@@ -59,13 +80,17 @@ Settings live in `%LOCALAPPDATA%\PromptBar\engine.json`. Failed local and custom
 
 ## Context and privacy
 
-- **Use current chat** is on by default. For a separate rewrite, PromptBar defaults to four recent messages and 640 total characters. Adjust both under **Chat context limits**. Both limits apply together. Set either to zero to omit history. PromptBar selects the newest messages first and counts labels, separators and ellipses in UTF-16 code units. These caps exclude your draft and rewrite instructions. If it finds no usable context, it rewrites the draft alone.
+- **Use current chat** is on by default. For separate rewrites with a recognized reference, the default limits are four recent messages and 640 total characters. Adjust both under **Chat context limits**. Both limits apply together. Set either to zero to omit history. PromptBar selects the newest messages first and counts labels, separators and ellipses in UTF-16 code units. These caps exclude your draft and rewrite instructions. If it finds no usable context, it rewrites the draft alone.
 - In Codex mode, PromptBar sends the draft and selected context to a cloud model through Codex CLI. This may use your account quota. Filters for tool output, attachments, and sensitive text depend on the app layout and may miss secrets. Turn off context for sensitive chats and keep credentials out of drafts.
 - PromptBar can replace long fenced code blocks with placeholders and restore them after rewriting. The rewrite model cannot see those blocks. An in-memory cache holds up to 64 recent rewrites. Entries expire after 60 minutes of inactivity. You can clear the cache from the right-click menu.
-- PromptBar communicates with a local Codex child process over standard input and output. If the persistent process is unavailable, it may run `codex exec` in a temporary directory. Quitting PromptBar stops the worker it started.
+- In Codex mode, PromptBar communicates with a local Codex child process over standard input and output. If the persistent process is unavailable, it may run `codex exec` in a temporary directory. Quitting PromptBar stops the worker it started.
 - Shortcuts, the context preference, and language-specific rewrite instructions are stored in `%LOCALAPPDATA%\PromptBar`. Custom instructions are saved as plain text, so keep secrets out of them. PromptBar reads Codex settings to follow the theme and language and check for known shortcut conflicts.
 
 ## Settings preview
+
+<details>
+<summary>View light and dark themes</summary>
+
 
 | Light | Dark |
 | --- | --- |
@@ -74,12 +99,30 @@ Settings live in `%LOCALAPPDATA%\PromptBar\engine.json`. Failed local and custom
 | ![Context limits](docs/en/context-limits.png) | ![Dark context limits](docs/en/context-limits-dark.png) |
 | ![Rewrite instructions](docs/en/baseInstructions.png) | ![Dark rewrite instructions](docs/en/baseInstructions-dark.png) |
 | ![Keyboard shortcuts](docs/en/shortcuts.png) | ![Dark keyboard shortcuts](docs/en/shortcuts-dark.png) |
+| ![Support the author](docs/en/support.png) | ![Dark support dialog](docs/en/support-dark.png) |
+
+</details>
+
+## Troubleshooting
+
+| Symptom | Try this |
+| --- | --- |
+| Buttons are missing | Check the tray, bring Codex to the foreground and focus a plain-text message box. Close extra chat windows if needed. |
+| Local model fails to start | Check the GGUF, llama-server.exe and matching DLLs. Try CPU only if GPU memory is tight. |
+| Text stays the same | Look for the unchanged result notice. Clear the cache and check the rewrite instructions for the current language. |
+| Shortcut does nothing | Check the shortcut menu for a conflict and select an unused combination. |
 
 ## Compatibility
 
 PromptBar runs as a standalone Windows overlay. Configure its shortcuts in the PromptBar menu. Codex updates may affect message box detection, context extraction, theme synchronization, and shortcut conflict detection.
 
 Local checks covered building the app, placing rewritten text in the message box, and rewriting with simulated chat context. Automatic sending has not been tested end to end in a live chat.
+
+## Get involved
+
+[Report a bug or request a feature](https://github.com/villager-dusk/PromptBar/issues/new/choose) · [Contribute](https://github.com/villager-dusk/PromptBar/blob/main/CONTRIBUTING.md) · [Security](https://github.com/villager-dusk/PromptBar/blob/main/SECURITY.md)
+
+Right-click either icon and choose **Support the author** to open the [GitHub project](https://github.com/villager-dusk/PromptBar) or [Bilibili profile](https://space.bilibili.com/1015730693). PromptBar is an independent community project.
 
 ## License
 

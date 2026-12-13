@@ -1,0 +1,33 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and package
+        run: ./package.ps1
+      - name: Test prompt handling and validate the archive
+        run: ./tests/verify.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PromptBar-win-x64
+          path: |
+            bin/PromptBar-win-x64.zip
+            bin/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

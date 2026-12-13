@@ -1,0 +1,37 @@
+name: Bug report · 问题反馈
+description: Report a reproducible problem using a synthetic draft · 请使用脱敏示例
+body:
+  - type: markdown
+    attributes:
+      value: For potential vulnerabilities, use [private reporting](https://github.com/villager-dusk/PromptBar/security/advisories/new). Do not include credentials or private chats. 请勿提交密钥或真实对话。
+  - type: input
+    id: versions
+    attributes:
+      label: PromptBar / Windows / Codex versions · 版本
+      placeholder: "1.0.1 / Windows 11 / Codex desktop version"
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Engine · 优化引擎
+      options:
+        - Codex
+        - Local GGUF
+        - Custom API
+        - UI or installation
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps and sample draft · 复现步骤与示例草稿
+      description: Include the button used, app language and context settings. 请说明按钮、界面语言和对话参考设置。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior · 预期与实际表现
+    validations:
+      required: true

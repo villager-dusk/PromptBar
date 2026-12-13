@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security report · 私密安全报告
+    url: https://github.com/villager-dusk/PromptBar/security/advisories/new
+    about: Report security concerns privately · 请勿在公开问题中披露安全漏洞

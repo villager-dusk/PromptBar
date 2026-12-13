@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 268" width="1200" height="268" role="img" aria-labelledby="title desc">
+  <title id="title">PromptBar for Codex</title>
+  <desc id="desc">Sparkle rewrites a draft for review. Paper Plane rewrites it and sends it.</desc>
+  <defs>
+    <linearGradient id="paper" x2="1" y2=".6"><stop stop-color="#112221"/><stop offset="1" stop-color="#111619"/></linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#a3dfcb" opacity=".18"/></pattern>
+    <path id="spark" d="M0 -25 Q2 -3 23 0 Q2 2 0 25 Q-2 2 -23 0 Q-2 -3 0 -25Z M20 -27v10 M15 -22h10"/>
+    <path id="plane" d="M-24 -3 23 -23 7 23 -3 5Z M-3 5 23 -23"/>
+  </defs>
+  <rect width="1200" height="268" rx="25" fill="url(#paper)"/>
+  <rect x="590" width="610" height="268" rx="25" fill="url(#grid)"/>
+  <g font-family="Segoe UI,Arial,sans-serif" fill="#f8fbf9">
+    <text x="59" y="68" font-size="19" font-weight="600" letter-spacing="4" fill="#97eacc">CODEX  /  WINDOWS</text>
+    <text x="54" y="155" font-size="86" font-weight="700" letter-spacing="-4">PromptBar</text>
+    <text x="59" y="211" font-size="26" fill="#c6d3d2">Choose when your prompt goes out.</text>
+    <rect x="670" y="55" width="465" height="158" rx="32" fill="#202c2e" stroke="#4b6161"/>
+    <path d="M902 84v100" stroke="#4b6161"/>
+    <g fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#spark" transform="translate(787 112)" stroke="#97eacc"/>
+      <use href="#plane" transform="translate(1018 112)" stroke="#ffbd88"/>
+    </g>
+    <g text-anchor="middle" font-weight="600" font-size="21">
+      <text x="787" y="178">Rewrite</text>
+      <text x="1018" y="178">Rewrite &amp; send</text>
+    </g>
+  </g>
+</svg>
