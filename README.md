@@ -2,6 +2,8 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+[**Download for Windows**](https://github.com/villager-dusk/PromptBar/releases/latest/download/PromptBar-win-x64.zip) · [Release notes](https://github.com/villager-dusk/PromptBar/releases/latest) · [SHA-256](https://github.com/villager-dusk/PromptBar/releases/latest/download/SHA256SUMS.txt) · [MIT](LICENSE)
+
 Codex PromptBar adds two buttons to the message box in the Codex desktop app for Windows. Use **Sparkle** to review a rewritten prompt before sending it, or **Paper Plane** to rewrite and send it in one click.
 
 ![Codex message box with Sparkle on the left and Paper Plane on the right](docs/preview.png)
@@ -13,6 +15,14 @@ Codex PromptBar adds two buttons to the message box in the Codex desktop app for
 
 If the draft changes during the rewrite or PromptBar cannot identify a single available Send button in the current chat, Paper Plane stops without sending or queuing the message.
 
+## Quick start
+
+1. Sign in to Codex desktop on 64-bit Windows with .NET Framework 4.8 or later.
+2. Extract the portable ZIP and run `PromptBar.exe`. The executable is unsigned. Compare `Get-FileHash .\PromptBar-win-x64.zip` with the release checksum before opening it.
+3. Click the Codex message box, type a draft and try **Sparkle**. Right-click either icon to select an engine or turn off chat context before your first rewrite.
+
+To update, exit PromptBar from the system tray and replace the extracted files. Settings remain in `%LOCALAPPDATA%\PromptBar`. To uninstall, exit and delete the extracted folder. Delete the settings folder only if you also want to remove saved preferences and any runtimes installed there.
+
 ## More actions
 
 Hover over either button to see its name and shortcut. Right-click either button to restore the original draft, cancel a rewrite, clear the cache, edit rewrite instructions, configure shortcuts, or toggle **Use current chat**. The animated bar indicates that a rewrite is in progress. It does not show a percentage.
@@ -23,7 +33,7 @@ Hover over either button to see its name and shortcut. Right-click either button
 
 ## Build and run
 
-PromptBar uses Windows UI Automation to locate the message box and your signed-in Codex CLI to rewrite drafts. It leaves the Codex installation unchanged.
+PromptBar uses Windows UI Automation to locate the message box and, by default, your signed-in Codex CLI to rewrite drafts. It leaves the Codex installation unchanged.
 
 The tested setup used Windows 11 x64, .NET Framework 4.8.1, Codex desktop 26.1209.2770.0, and Codex CLI 0.177.1. Install Codex for Windows and sign in. PromptBar looks for `codex.exe` under `%LOCALAPPDATA%\OpenAI\Codex\bin`.
 
@@ -37,10 +47,20 @@ codex login status
 
 Open a chat in Codex and look for the two buttons at the bottom of the message box. To quit, right-click the PromptBar icon in the system tray. The build requires neither NuGet nor a separate .NET SDK.
 
+## Rewrite engines
+
+Right-click either button and select **Rewrite engine**. The setting applies to both Sparkle and Paper Plane. Paper Plane still sends the optimized prompt to Codex, which uses your account quota.
+
+- **Codex** is the default and uses your signed-in CLI.
+- **Local model** runs the rewrite on your PC without using Codex quota. Select a chat GGUF and a trusted [llama-server.exe](https://github.com/ggml-org/llama.cpp/releases/tag/b13171) with its matching DLLs. These are separate downloads. Choose automatic GPU offload or CPU only. PromptBar starts the server on loopback on demand and stops it after five idle minutes. The context window is 8,192 tokens. Review important constraints with Sparkle first.
+- **Custom API** sends your draft and enabled context to the selected Chat Completions provider. Enter its HTTPS base URL including the version path (e.g. https://example.com/v1), model ID and optional key. HTTP is allowed only on loopback. Windows DPAPI protects the saved key for your user account. Provider fees may apply.
+
+Settings live in `%LOCALAPPDATA%\PromptBar\engine.json`. Failed local and custom requests do not retry through Codex.
+
 ## Context and privacy
 
-- **Use current chat** is on by default. For a separate rewrite, PromptBar reads up to four recent messages it can identify in the current chat, with a combined limit of 640 characters. If it finds no usable context, it rewrites the draft alone.
-- PromptBar sends the draft and selected context to a cloud model through Codex CLI. This may use your account quota. Filters for tool output, attachments, and sensitive text depend on the app layout and may miss secrets. Turn off context for sensitive chats and keep credentials out of drafts.
+- **Use current chat** is on by default. For a separate rewrite, PromptBar defaults to four recent messages and 640 total characters. Adjust both under **Chat context limits**. Both limits apply together. Set either to zero to omit history. PromptBar selects the newest messages first and counts labels, separators and ellipses in UTF-16 code units. These caps exclude your draft and rewrite instructions. If it finds no usable context, it rewrites the draft alone.
+- In Codex mode, PromptBar sends the draft and selected context to a cloud model through Codex CLI. This may use your account quota. Filters for tool output, attachments, and sensitive text depend on the app layout and may miss secrets. Turn off context for sensitive chats and keep credentials out of drafts.
 - PromptBar can replace long fenced code blocks with placeholders and restore them after rewriting. The rewrite model cannot see those blocks. An in-memory cache holds up to 64 recent rewrites. Entries expire after 60 minutes of inactivity. You can clear the cache from the right-click menu.
 - PromptBar communicates with a local Codex child process over standard input and output. If the persistent process is unavailable, it may run `codex exec` in a temporary directory. Quitting PromptBar stops the worker it started.
 - Shortcuts, the context preference, and language-specific rewrite instructions are stored in `%LOCALAPPDATA%\PromptBar`. Custom instructions are saved as plain text, so keep secrets out of them. PromptBar reads Codex settings to follow the theme and language and check for known shortcut conflicts.
@@ -50,6 +70,8 @@ Open a chat in Codex and look for the two buttons at the bottom of the message b
 | Light | Dark |
 | --- | --- |
 | ![Menu](docs/en/menu.png) | ![Dark menu](docs/en/menu-dark.png) |
+| ![Rewrite engine](docs/en/engine.png) | ![Dark rewrite engine](docs/en/engine-dark.png) |
+| ![Context limits](docs/en/context-limits.png) | ![Dark context limits](docs/en/context-limits-dark.png) |
 | ![Rewrite instructions](docs/en/baseInstructions.png) | ![Dark rewrite instructions](docs/en/baseInstructions-dark.png) |
 | ![Keyboard shortcuts](docs/en/shortcuts.png) | ![Dark keyboard shortcuts](docs/en/shortcuts-dark.png) |
 
