@@ -55,29 +55,33 @@ Assert-Check $rejected 'Reject missing placeholder'
 $zip = 'bin/PromptBar-win-x64.zip'
 $expected = (Get-Content bin/SHA256SUMS.txt -Raw).Trim()
 Assert-Check ($expected -eq ((Get-FileHash $zip).Hash + '  PromptBar-win-x64.zip')) 'Published checksum'
-$destination = Join-Path $env:TEMP ('PromptBar-check-' + [guid]::NewGuid().ToString('N'))
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path)
+$sha = [Security.Cryptography.SHA256]::Create()
 try {
-    Expand-Archive -LiteralPath $zip -DestinationPath $destination
-    $files = Get-ChildItem $destination -File -Recurse -Force
-    foreach ($f in $files) {
-        $rel = $f.FullName.Substring($destination.Length+1).Replace('\','/')
+    $entries = @{}
+    foreach ($entry in $archive.Entries) {
+        $rel = $entry.FullName
+        if ($entries.ContainsKey($rel)) { throw "Duplicate entry $rel" }
+        $entries[$rel] = $entry
         if ($rel -cnotmatch '^(PromptBar\.exe|LICENSE|README(\.zh-CN)?\.md|CHANGELOG\.md|docs/(en/)?[a-zA-Z0-9_-]+\.(png|svg|gif))$') { throw "Unexpected file $rel" }
         $original = if ($rel -eq 'PromptBar.exe') { $binary } else { $rel }
-        if ((Get-FileHash $original).Hash -ne (Get-FileHash $f.FullName).Hash) { throw "Mismatch $rel" }
+        $stream = $entry.Open()
+        try { $digest = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
+        finally { $stream.Dispose() }
+        if ((Get-FileHash $original).Hash -ne $digest) { throw "Mismatch $rel" }
     }
     foreach ($name in 'PromptBar.exe','LICENSE','README.md','README.zh-CN.md','CHANGELOG.md') {
-        $file = Join-Path $destination $name
-        if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $name" }
+        if ($entries.Keys -cnotcontains $name) { throw "Missing $name" }
         if ($name.EndsWith('.md')) {
-            foreach ($link in [regex]::Matches((Get-Content $file -Raw -Encoding UTF8),'\]\(([^)]+)\)')) {
+            foreach ($link in [regex]::Matches((Get-Content $name -Raw -Encoding UTF8),'\]\(([^)]+)\)')) {
                 $href = $link.Groups[1].Value
-                if ($href -notmatch '^(https://|#)' -and !(Test-Path -LiteralPath (Join-Path $destination $href))) { throw "Broken link $href" }
+                if ($href -notmatch '^(https://|#)' -and $entries.Keys -cnotcontains $href) { throw "Broken link $href" }
             }
         }
     }
-    Write-Host "PASS archive contents and documentation links ($($files.Count) files)"
+    Write-Host "PASS archive contents and documentation links ($($entries.Count) files)"
 } finally {
-    if ((Test-Path -LiteralPath $destination) -and (Resolve-Path -LiteralPath $destination).Path -eq (Join-Path ([IO.Path]::GetFullPath($env:TEMP)) (Split-Path $destination -Leaf))) {
-        Remove-Item -LiteralPath $destination -Recurse -Force
-    }
+    $sha.Dispose()
+    $archive.Dispose()
 }
