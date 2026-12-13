@@ -1,5 +1,7 @@
 # Codex PromptBar｜提示词优化工具
 
+**简体中文** · [English](README.en.md)
+
 Codex PromptBar 为 Windows 版 Codex 的输入框添加两个按钮。写好草稿后，你可以先检查优化结果，也可以一键优化并发送。
 
 ![Codex 输入框底栏，左侧为星光，右侧为纸飞机](docs/preview.png)
