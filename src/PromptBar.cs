@@ -334,6 +334,7 @@ class PromptBar:Form {
                 f.Caption(ruleUI[2],new Rectangle(30,62,688,52),"muted");
                 f.Caption("baseInstructions",new Rectangle(30,118,676,32),"normal");
                 var box=f.Field(new Rectangle(44,174,660,184),instructions.Replace("\n",Environment.NewLine),true);
+                box.ScrollBars=ScrollBars.Vertical;
                 var reset=f.ActionButton(T(9),30,160,"primary");
                 var cancel=f.ActionButton(ruleUI[3],470,118,"secondary");
                 cancel.DialogResult=DialogResult.Cancel;
