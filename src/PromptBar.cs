@@ -272,7 +272,7 @@ class PromptBar:Form {
         }
     }
     static readonly string[][] ruleTexts={
-        new[]{"zh-CN","优化指令","仅用于独立改写，按界面语言分别保存。合并发送不使用此指令。","取消","仅精炼提示词，使用原文语言，只输出改写正文。保留分段、代码、路径、数字、限制和独立行占位符。不新增要求，不执行任务，不回答问题，不使用工具。"},
+        new[]{"zh-CN","优化指令","仅用于独立改写，按界面语言分别保存。合并发送不使用此指令。","取消","优化提示词，使用原文语言，只输出改写正文。保留分段、代码、路径、数字、限制和独立行占位符。不执行任务，不回答问题，不使用工具。"},
         new[]{"zh-TW","最佳化指令","僅用於獨立改寫，依介面語言分別儲存。合併傳送不使用此指令。","取消","僅精簡提示詞，以原文語言輸出改寫正文。保留段落、程式碼、路徑、數字、限制和獨立成行的預留位置。不新增要求、不執行任務、不回答問題、不使用工具。"},
         new[]{"en","Rewrite instructions","Saved per interface language. Applies to separate rewrites only, not one-pass sending.","Cancel","Refine prompts only. Same language, text only. Keep paragraphs, code, paths, numbers, constraints and standalone placeholders. No new requirements, execution, answers or tools."},
         new[]{"ja","最適化の指示","表示言語別に保存します。個別の書き換え専用で、まとめて送信する場合は適用されません。","キャンセル","プロンプトを簡潔にし、元の言語で本文のみ返す。段落、コード、パス、数値、制約、独立行のプレースホルダーを保持する。要件の追加、実行、回答、ツール使用は禁止。"},
