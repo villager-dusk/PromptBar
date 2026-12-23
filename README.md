@@ -118,6 +118,11 @@ PromptBar runs as a standalone Windows overlay. Configure its shortcuts in the P
 
 Local checks covered building the app, placing rewritten text in the message box, and rewriting with simulated chat context. Automatic sending has not been tested end to end in a live chat.
 
+## Maintenance examples
+
+- [Draft context](https://github.com/villager-dusk/PromptBar/commit/43ffb5f0695112d8e76ecc0c8d8a764bf96013b9) limits history to likely references. To report a regression, compare a self-contained draft with one that refers to an earlier message using synthetic text.
+- [Archive checks](https://github.com/villager-dusk/PromptBar/commit/6609b8bd038690414bd053fac3ffa7efb5e70be6) handle ZIP path separators and pin CI actions. See the [Windows workflow](.github/workflows/windows.yml) and [contributor checks](CONTRIBUTING.md) before proposing a packaging change.
+
 ## Get involved
 
 [Report a bug or request a feature](https://github.com/villager-dusk/PromptBar/issues/new/choose) · [Contribute](https://github.com/villager-dusk/PromptBar/blob/main/CONTRIBUTING.md) · [Security](https://github.com/villager-dusk/PromptBar/blob/main/SECURITY.md)
